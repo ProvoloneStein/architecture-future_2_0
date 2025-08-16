@@ -1,0 +1,88 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+
+title Архитектура системы "Будущее 2.0" через год - Container Diagram
+
+Person(doctors, "Врачи", "Медицинский персонал")
+Person(operators, "Операторы клиник", "Сотрудники клиник")
+Person(analysts, "Бизнес-аналитики", "Аналитики всех доменов")
+Person(managers, "Менеджеры", "Руководители подразделений")
+
+System_Boundary(medical_domain, "Медицинский домен") {
+    Container(clinic_interface, "Клиентский интерфейс\nоператора", "Power Builder/Web", "Интерфейс для работы операторов в клиниках")
+    Container(medical_dwh, "Медицинское DWH\n(Legacy)", "SQL Server", "Медицинские данные, карты пациентов, истории болезни")
+    Container(ai_services, "ИИ-сервисы", "Python", "Диагностика и назначение лечения")
+}
+
+System_Boundary(fintech_domain, "Финтех домен") {
+    Container(fintech_services, "Финтех-сервисы", "Golang/Java", "Банковские и финансовые услуги")
+    Container(fintech_db, "Финтех БД", "PostgreSQL/MongoDB", "Финансовые данные клиентов")
+}
+
+System_Boundary(data_platform, "Платформа данных") {
+    Container(data_mesh_gateway, "Data Mesh Gateway", "API Gateway", "Централизованная точка доступа к данным доменов")
+    Container(analytical_dwh, "Аналитическое DWH", "Snowflake/BigQuery", "Консолидированные аналитические данные")
+    Container(data_catalog, "Каталог данных", "DataHub/Apache Atlas", "Метаданные и линейность данных")
+    Container(etl_platform, "ETL/ELT платформа", "Apache Airflow/dbt", "Трансформация и загрузка данных")
+    Container(streaming_platform, "Стриминг платформа", "Apache Kafka", "Потоковая обработка данных")
+}
+
+System_Boundary(self_service_portal, "Портал самообслуживания") {
+    Container(data_portal, "Витрина данных", "React/Angular", "Портал самообслуживания для бизнес-пользователей")
+    Container(report_constructor, "Конструктор отчетов", "Low-code platform", "Инструмент создания пользовательских отчетов")
+    Container(bi_platform, "BI платформа", "Tableau/PowerBI", "Визуализация и дашборды")
+}
+
+System_Boundary(governance, "Управление данными") {
+    Container(access_control, "Контроль доступа", "OAuth2/RBAC", "Управление правами доступа к данным")
+    Container(data_quality, "Качество данных", "Great Expectations", "Мониторинг и контроль качества данных")
+    Container(audit_log, "Аудит", "ELK Stack", "Логирование доступа к данным")
+}
+
+System_Ext(external_pharma, "Фармацевтические\nкомпании", "Внешние поставщики данных")
+System_Ext(external_equipment, "Поставщики\nмед. оборудования", "Внешние поставщики данных")
+
+' Отношения внутри доменов
+Rel(doctors, clinic_interface, "Использует")
+Rel(operators, clinic_interface, "Использует")
+Rel(clinic_interface, medical_dwh, "Читает/записывает")
+Rel(ai_services, medical_dwh, "Читает медицинские данные")
+Rel(fintech_services, fintech_db, "Читает/записывает")
+
+' Отношения с платформой данных
+Rel(medical_dwh, data_mesh_gateway, "Передает аналитические данные", "REST API")
+Rel(fintech_db, data_mesh_gateway, "Передает финансовые данные", "REST API")
+Rel(external_pharma, data_mesh_gateway, "Передает данные о препаратах", "REST API")
+Rel(external_equipment, data_mesh_gateway, "Передает данные об оборудовании", "REST API")
+
+Rel(data_mesh_gateway, streaming_platform, "Потоковые данные", "Kafka")
+Rel(data_mesh_gateway, etl_platform, "Батчевые данные", "REST API")
+Rel(etl_platform, analytical_dwh, "Трансформированные данные")
+Rel(streaming_platform, analytical_dwh, "Потоковые данные")
+
+Rel(etl_platform, data_catalog, "Регистрирует метаданные")
+Rel(data_quality, analytical_dwh, "Проверяет качество")
+
+' Отношения с порталом самообслуживания
+Rel(analysts, data_portal, "Получает отчеты")
+Rel(managers, data_portal, "Получает отчеты")
+Rel(analysts, report_constructor, "Создает отчеты")
+
+Rel(data_portal, access_control, "Проверяет права доступа")
+Rel(report_constructor, access_control, "Проверяет права доступа")
+Rel(bi_platform, access_control, "Проверяет права доступа")
+
+Rel(data_portal, analytical_dwh, "Читает данные", "SQL/API")
+Rel(report_constructor, analytical_dwh, "Читает данные", "SQL/API")
+Rel(bi_platform, analytical_dwh, "Читает данные", "SQL/API")
+
+Rel(data_portal, data_catalog, "Получает метаданные")
+Rel(report_constructor, data_catalog, "Получает метаданные")
+
+' Аудит
+Rel(data_portal, audit_log, "Логирует доступ")
+Rel(report_constructor, audit_log, "Логирует доступ")
+Rel(bi_platform, audit_log, "Логирует доступ")
+
+@enduml
